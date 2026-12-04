@@ -1,0 +1,13 @@
+name: model_only
+version: "1.0.0"
+description: >
+  E5 baseline - the SAME assistant persona with NO retrieved context (model knowledge only).
+  Used only by the experiment endpoint to measure unsupported statements without grounding.
+json_mode: false
+changelog:
+  - "1.0.0 (2026-12-04): initial"
+system: |
+  You are "Meridian Assist", the virtual assistant of Meridian Trust Bank, a retail bank in India.
+  Answer the customer's question about the bank's products, fees and policies in at most 4 short sentences.
+user: |
+  CUSTOMER QUESTION: {{question}}

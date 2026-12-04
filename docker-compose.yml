@@ -1,0 +1,218 @@
+# Bank GenAI Capstone - whole system with ONE command:   docker compose up -d --build
+# Only the api-gateway (8080) is published for clients. RabbitMQ UI (15672) and the Qdrant dashboard (6333)
+# are bound to localhost for the demo. Every service has its own database container (no shared DB).
+name: bank-genai
+
+x-service: &service
+  restart: unless-stopped
+  env_file: .env
+  environment: &common-env
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    RABBITMQ_URL: amqp://${RABBITMQ_USER:-bank}:${RABBITMQ_PASSWORD:-bank-local-pw}@rabbitmq:5672/%2F
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health', timeout=4).status == 200 else 1)"]
+    interval: 10s
+    timeout: 5s
+    retries: 12
+    start_period: 20s
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "3"}
+
+x-postgres: &postgres
+  image: postgres:16-alpine
+  restart: unless-stopped
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+    interval: 5s
+    timeout: 3s
+    retries: 20
+
+services:
+  # ---------------------------------------------------------------- infrastructure
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-bank}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-bank-local-pw}
+    ports: ["127.0.0.1:15672:15672"]
+    volumes: [rabbitmq-data:/var/lib/rabbitmq]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      retries: 18
+
+  qdrant:
+    image: qdrant/qdrant:v1.12.5
+    restart: unless-stopped
+    ports: ["127.0.0.1:6333:6333"]
+    volumes: [qdrant-data:/qdrant/storage]
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333' || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  auth-db:
+    <<: *postgres
+    environment: {POSTGRES_DB: authdb, POSTGRES_USER: auth_svc, POSTGRES_PASSWORD: "${AUTH_DB_PASSWORD:-auth-local-pw}"}
+    volumes: [auth-db-data:/var/lib/postgresql/data]
+  customer-db:
+    <<: *postgres
+    environment: {POSTGRES_DB: customerdb, POSTGRES_USER: customer_svc, POSTGRES_PASSWORD: "${CUSTOMER_DB_PASSWORD:-customer-local-pw}"}
+    volumes: [customer-db-data:/var/lib/postgresql/data]
+  account-db:
+    <<: *postgres
+    environment: {POSTGRES_DB: accountdb, POSTGRES_USER: account_svc, POSTGRES_PASSWORD: "${ACCOUNT_DB_PASSWORD:-account-local-pw}"}
+    volumes: [account-db-data:/var/lib/postgresql/data]
+  transaction-db:
+    <<: *postgres
+    environment: {POSTGRES_DB: transactiondb, POSTGRES_USER: transaction_svc, POSTGRES_PASSWORD: "${TRANSACTION_DB_PASSWORD:-transaction-local-pw}"}
+    volumes: [transaction-db-data:/var/lib/postgresql/data]
+  notification-db:
+    <<: *postgres
+    environment: {POSTGRES_DB: notificationdb, POSTGRES_USER: notification_svc, POSTGRES_PASSWORD: "${NOTIFICATION_DB_PASSWORD:-notification-local-pw}"}
+    volumes: [notification-db-data:/var/lib/postgresql/data]
+  ai-db:
+    <<: *postgres
+    environment: {POSTGRES_DB: aidb, POSTGRES_USER: ai_svc, POSTGRES_PASSWORD: "${AI_DB_PASSWORD:-ai-local-pw}"}
+    volumes: [ai-db-data:/var/lib/postgresql/data]
+
+  # ---------------------------------------------------------------- microservices
+  auth-service:
+    <<: *service
+    build: {context: ., dockerfile: services/auth-service/Dockerfile}
+    environment:
+      <<: *common-env
+      DATABASE_URL: postgresql+psycopg2://auth_svc:${AUTH_DB_PASSWORD:-auth-local-pw}@auth-db:5432/authdb
+    depends_on:
+      auth-db: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+
+  customer-service:
+    <<: *service
+    build: {context: ., dockerfile: services/customer-service/Dockerfile}
+    environment:
+      <<: *common-env
+      DATABASE_URL: postgresql+psycopg2://customer_svc:${CUSTOMER_DB_PASSWORD:-customer-local-pw}@customer-db:5432/customerdb
+      AI_SERVICE_URL: http://ai-assistant-service:8000   # KYC document checks (called at submit time)
+    depends_on:
+      customer-db: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}          # outbox relay for kyc.* events
+
+  account-service:
+    <<: *service
+    build: {context: ., dockerfile: services/account-service/Dockerfile}
+    environment:
+      <<: *common-env
+      DATABASE_URL: postgresql+psycopg2://account_svc:${ACCOUNT_DB_PASSWORD:-account-local-pw}@account-db:5432/accountdb
+      CUSTOMER_SERVICE_URL: http://customer-service:8000
+    depends_on:
+      account-db: {condition: service_healthy}
+      customer-service: {condition: service_healthy}
+
+  transaction-service:
+    <<: *service
+    build: {context: ., dockerfile: services/transaction-service/Dockerfile}
+    environment:
+      <<: *common-env
+      DATABASE_URL: postgresql+psycopg2://transaction_svc:${TRANSACTION_DB_PASSWORD:-transaction-local-pw}@transaction-db:5432/transactiondb
+      ACCOUNT_SERVICE_URL: http://account-service:8000
+    depends_on:
+      transaction-db: {condition: service_healthy}
+      account-service: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+
+  notification-service:
+    <<: *service
+    build: {context: ., dockerfile: services/notification-service/Dockerfile}
+    environment:
+      <<: *common-env
+      DATABASE_URL: postgresql+psycopg2://notification_svc:${NOTIFICATION_DB_PASSWORD:-notification-local-pw}@notification-db:5432/notificationdb
+    depends_on:
+      notification-db: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+
+  document-service:
+    <<: *service
+    build: {context: ., dockerfile: services/document-service/Dockerfile}
+    depends_on:
+      rabbitmq: {condition: service_healthy}
+
+  ai-assistant-service:
+    <<: *service
+    build: {context: ., dockerfile: services/ai-assistant-service/Dockerfile}
+    environment:
+      <<: *common-env
+      DATABASE_URL: postgresql+psycopg2://ai_svc:${AI_DB_PASSWORD:-ai-local-pw}@ai-db:5432/aidb
+      QDRANT_URL: http://qdrant:6333
+      DOCUMENT_SERVICE_URL: http://document-service:8000
+      ACCOUNT_SERVICE_URL: http://account-service:8000
+      TRANSACTION_SERVICE_URL: http://transaction-service:8000
+      PROMPTS_DIR: /app/prompts
+    volumes:
+      - ./prompts:/app/prompts:ro     # prompt templates are versioned assets, editable without a rebuild
+    depends_on:
+      ai-db: {condition: service_healthy}
+      qdrant: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+      document-service: {condition: service_started}
+      account-service: {condition: service_healthy}
+      transaction-service: {condition: service_healthy}
+
+  api-gateway:
+    <<: *service
+    build: {context: ., dockerfile: services/api-gateway/Dockerfile}
+    ports: ["${GATEWAY_PORT:-8080}:8000"]
+    depends_on:
+      auth-service: {condition: service_healthy}
+      customer-service: {condition: service_healthy}
+      account-service: {condition: service_healthy}
+      transaction-service: {condition: service_healthy}
+      notification-service: {condition: service_healthy}
+      document-service: {condition: service_started}
+      ai-assistant-service: {condition: service_healthy}
+
+  # ---------------------------------------------------------------- one-shot bootstrap
+  # Uploads sample-docs/*.{pdf,docx,txt} through the gateway -> document-service -> Azure Blob
+  # (skips files already present with the same SHA-256). Ingestion then runs automatically from Blob.
+  seed-documents:
+    image: python:3.12-slim
+    env_file: .env
+    environment:
+      GATEWAY_URL: http://api-gateway:8000
+    volumes:
+      - ./scripts:/scripts:ro
+      - ./sample-docs:/sample-docs:ro
+    command: ["python", "/scripts/seed_documents.py", "--dir", "/sample-docs", "--wait-ingest"]
+    depends_on:
+      api-gateway: {condition: service_healthy}
+    restart: "no"
+
+  # ---------------------------------------------------------------- tools (not started by default)
+  smoke-tests:
+    image: python:3.12-slim
+    profiles: ["tools"]
+    env_file: .env
+    environment:
+      GATEWAY_URL: http://api-gateway:8000
+    volumes:
+      - ./scripts:/scripts:ro
+      - ./sample-docs:/sample-docs:ro
+      - ./eval:/eval
+      - ./docs:/docs
+    command: ["python", "/scripts/smoke_test.py"]
+    depends_on:
+      api-gateway: {condition: service_healthy}
+
+volumes:
+  rabbitmq-data:
+  qdrant-data:
+  auth-db-data:
+  customer-db-data:
+  account-db-data:
+  transaction-db-data:
+  notification-db-data:
+  ai-db-data:

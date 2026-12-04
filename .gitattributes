@@ -1,0 +1,14 @@
+# Normalise line endings for text, never touch binary files (PDF / images / Office docs must stay byte-for-byte)
+* text=auto
+*.pdf  binary
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.docx binary
+*.xlsx binary
+*.pptx binary
+*.zip  binary
+
+# shell scripts run inside Linux containers - always LF
+*.sh text eol=lf

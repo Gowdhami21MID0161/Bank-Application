@@ -1,0 +1,21 @@
+CARD DISPUTE AND UNAUTHORISED TRANSACTION PROCEDURE
+Procedure CD-PR-2026 v3.0, effective 1 July 2026. Issued by Meridian Trust Bank (fictional).
+
+1. Scope
+This procedure applies to debit card and credit card transactions that a customer does not recognise, did not authorise, or where goods or services were not received.
+
+2. Blocking the card immediately
+If a card is lost, stolen or used without authorisation, the customer must block it immediately through the mobile banking app (Cards > Block card), internet banking, or the 24x7 phone banking helpline printed on the back of the card. Blocking is free of charge and takes effect instantly.
+
+3. Raising a dispute
+A dispute must be raised within 30 days of the transaction statement date using the online dispute form or at any branch. The customer receives a dispute reference number by SMS and e-mail.
+4. Customer liability for unauthorised electronic transactions
+Zero liability: if the customer reports the unauthorised transaction within 3 working days of receiving the bank's alert, the customer bears no loss.
+Limited liability: if reported within 4 to 7 working days, the customer's liability is limited to the transaction value or INR 10,000 for basic savings accounts and INR 25,000 for other savings accounts and credit cards with a limit up to INR 5 lakh, whichever is lower.
+Beyond 7 working days, liability is decided as per the bank's Board-approved policy.
+
+5. Shadow credit and timelines
+For eligible disputes the bank credits the disputed amount to the account (shadow credit) within 10 working days of the report. The dispute is resolved and the customer's liability established within 90 days of the report. If the dispute is decided against the customer, the shadow credit is reversed after 7 days' notice.
+
+6. Escalation
+If the customer is not satisfied with the outcome, they may escalate to the Principal Nodal Officer, and after 30 days to the Banking Ombudsman.

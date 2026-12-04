@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meridian Trust Bank - Admin console</title>
+<link rel="stylesheet" href="/ui/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">M</span><div><strong>Meridian Trust Bank - Admin console</strong><small>Bank staff only - KYC review, knowledge base, AI governance</small></div></div>
+  <div class="session" id="session"></div>
+</header>
+<div id="toasts" class="toasts"></div>
+
+<main>
+  <section id="login-view" class="card narrow hidden">
+    <h2>Admin sign in</h2>
+    <form id="login-form" class="stack">
+      <label>Email / username<input name="email" type="text" required autocomplete="username"></label>
+      <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+      <button class="primary">Sign in</button>
+    </form>
+    <p class="muted small">Bank customers use <a href="/">the customer site</a>.</p>
+    <p id="not-admin" class="result bad hidden">This account is not an ADMIN. Sign in with the admin account.</p>
+  </section>
+
+  <section id="app" class="admin-layout hidden">
+    <nav class="side">
+      <button data-sec="overview" class="active">Overview</button>
+      <button data-sec="kyc">KYC review <span class="count hidden" id="kyc-count"></span></button>
+      <button data-sec="knowledge">Knowledge base</button>
+      <button data-sec="customers">Customers</button>
+      <button data-sec="ai">AI governance</button>
+      <button data-sec="health">System health</button>
+    </nav>
+
+    <div>
+      <!-- overview -->
+      <div id="sec-overview" class="section">
+        <div class="stats">
+          <div class="stat"><span>Customers</span><strong id="ov-customers">-</strong><small id="ov-verified"></small></div>
+          <div class="stat"><span>KYC waiting for review</span><strong id="ov-kyc">-</strong><small><a href="#" data-sec-link="kyc">Review now</a></small></div>
+          <div class="stat"><span>Policy documents (Blob)</span><strong id="ov-docs">-</strong><small id="ov-chunks"></small></div>
+          <div class="stat"><span>AI cost / 1,000 questions</span><strong id="ov-cost">-</strong><small id="ov-ai"></small></div>
+        </div>
+        <div class="card"><h2>Service health</h2><div id="ov-health"></div></div>
+      </div>
+
+      <!-- KYC -->
+      <div id="sec-kyc" class="section hidden">
+        <div class="card">
+          <h2>KYC submissions
+            <label class="small">Status <select id="kyc-filter"><option value="SUBMITTED">Waiting for review</option><option value="">All</option><option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option></select></label></h2>
+          <p class="muted small">The AI check compares the uploaded document with the customer profile using pattern matching (ID format and checksum),
+            keyword matching (document type) and profile matching (ID number, name, date of birth). <strong>Approve is enabled only when every check passed.</strong></p>
+          <div id="kyc-list"></div>
+        </div>
+        <div class="card hidden" id="kyc-detail-card"><h2>Review</h2><div id="kyc-detail"></div></div>
+      </div>
+
+      <!-- knowledge base -->
+      <div id="sec-knowledge" class="section hidden">
+        <div class="card">
+          <h2>Upload a policy document</h2>
+          <form id="upload-form" class="row"><input type="file" name="file" accept=".pdf,.docx,.txt" required><button class="primary">Upload to Azure Blob</button></form>
+          <p class="muted small">Approved knowledge = the files in the Azure Blob container below. Uploading publishes <code>document.uploaded</code> and the
+            AI service ingests it automatically (read from Blob, chunk, embed, store in the vector DB). Deleting removes the blob and its vectors.</p>
+        </div>
+        <div class="card">
+          <h2>Approved knowledge documents <span class="row"><button id="sync-btn" class="small-btn">Sync all (ingest changes)</button><button id="kb-refresh" class="small-btn">Refresh</button></span></h2>
+          <div id="kb"></div>
+        </div>
+        <div class="card hidden" id="chunks-card"><h2>Chunks <button class="small-btn" id="chunks-close">Close</button></h2><div id="chunks"></div></div>
+      </div>
+
+      <!-- customers -->
+      <div id="sec-customers" class="section hidden">
+        <div class="card"><h2>Customers <label class="small">KYC <select id="cust-filter"><option value="">All</option><option>PENDING</option><option>SUBMITTED</option><option>VERIFIED</option><option>REJECTED</option></select></label></h2><div id="customers"></div></div>
+      </div>
+
+      <!-- AI governance -->
+      <div id="sec-ai" class="section hidden">
+        <div class="card"><h2>Token usage &amp; cost</h2><div id="usage"></div></div>
+        <div class="card"><h2>AI audit log <select id="audit-filter"><option value="">all outcomes</option><option>ALLOWED</option><option>BLOCKED_INJECTION</option><option>BLOCKED_SCOPE</option><option>BLOCKED_ACTION</option><option>NOT_FOUND</option><option>ESCALATED</option><option>TOOL_ACCESS_DENIED</option><option>KYC_APPROVE</option><option>KYC_REJECT</option><option>KYC_REVIEW</option></select></h2><div id="audit"></div></div>
+        <div class="card"><h2>Human escalations</h2><div id="escalations"></div></div>
+      </div>
+
+      <!-- health -->
+      <div id="sec-health" class="section hidden">
+        <div class="card"><h2>Service health <button id="health-refresh" class="small-btn">Refresh</button></h2><div id="health"></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="/ui/admin.js"></script>
+</body>
+</html>

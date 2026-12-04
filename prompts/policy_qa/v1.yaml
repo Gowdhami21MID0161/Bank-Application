@@ -1,0 +1,15 @@
+name: policy_qa
+version: "1.0.0"
+description: >
+  E1 baseline - PLAIN prompt. One short instruction, no role, no refusal rules, no examples.
+  Kept for experiment E1 only; not used in production.
+json_mode: false
+changelog:
+  - "1.0.0 (2026-12-04): initial plain prompt"
+system: |
+  You are a helpful assistant. Answer the question using the context. Reply in JSON with keys answer, sources (list of document and page), confidence (0 to 1) and found.
+user: |
+  Context:
+  {{context}}
+
+  Question: {{question}}

@@ -1,0 +1,18 @@
+{
+  "status": "baseline - regenerate with: python eval/run_experiments.py",
+  "chat_deployment": "gpt-4o-mini",
+  "embedding_deployment": "text-embedding-3-small",
+  "prompt_template": "policy_qa@v3",
+  "transaction_prompt_template": "transaction_explain@v1",
+  "policy_temperature": 0.0,
+  "policy_top_p": 1.0,
+  "policy_max_tokens": 500,
+  "transaction_temperature": 0.3,
+  "transaction_max_tokens": 600,
+  "chunk_size_tokens": 300,
+  "chunk_overlap_tokens": 50,
+  "retrieval_top_k": 4,
+  "similarity_threshold": 0.35,
+  "max_input_tokens": 300,
+  "max_context_tokens": 3000
+}

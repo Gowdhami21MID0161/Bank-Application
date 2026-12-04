@@ -1,0 +1,17 @@
+FIXED DEPOSIT POLICY - PREMATURE WITHDRAWAL AND SENIOR CITIZEN BENEFITS
+Policy FD-PW-2026 v1.0, effective 1 December 2026. Issued by Meridian Trust Bank (fictional).
+
+1. Product
+Fixed deposits (FD) can be opened for a minimum of INR 5,000 and for tenures from 7 days to 10 years. Interest can be paid out monthly, quarterly or reinvested (cumulative option).
+
+2. Senior citizens
+Resident senior citizens (aged 60 and above) receive an additional 0.50% per annum over the card rate on deposits of all tenures. Super senior citizens (aged 80 and above) receive an additional 0.75% per annum.
+3. Premature withdrawal
+A fixed deposit may be withdrawn before maturity. A penalty of 1.00% is applied: interest is paid at the rate applicable for the period the deposit actually remained with the bank, minus 1.00%. No penalty applies to deposits withdrawn after 12 months for the purpose of medical treatment, on submission of a hospital bill.
+Deposits closed within 7 days of opening earn no interest.
+
+4. Loan against FD
+Customers may take an overdraft of up to 90% of the FD principal at 1.00% above the FD rate, instead of breaking the deposit.
+
+5. Auto-renewal
+Unless instructed otherwise, an FD is automatically renewed on maturity for the same tenure at the rate prevailing on the renewal date.
